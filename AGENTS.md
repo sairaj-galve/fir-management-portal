@@ -28,3 +28,9 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+## Project rules
+- Frontend-only prototype: no backend, real auth or real APIs; login is simulated via a localStorage flag checked in `src/routes/_app.tsx`. Why: user asked for a demo-only college project.
+- FIR state lives in `src/lib/fir-store.tsx` (React context persisted to localStorage) with fictional seed data in `src/lib/fir-data.ts`. Why: no database by design.
+- AI Assistance uses canned replies in `src/routes/_app/assistant.tsx`, no model calls. Why: frontend prototype only.
+- Design: navy primary, saffron accent tokens in `src/styles.css`; Merriweather headings, IBM Plex Sans body.
