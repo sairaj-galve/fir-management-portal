@@ -16,6 +16,26 @@ export interface Fir {
   status: FirStatus;
   registeredOn: string;
   officer: string;
+  extra?: FirExtra;
+}
+
+export interface Witness { name: string; phone: string }
+
+// Wizard-only fields; older sample records do not have them.
+export interface FirExtra {
+  firType: "Normal FIR" | "Zero FIR" | "";
+  jurisdiction: string;
+  gender: string;
+  age: string;
+  idType: string;
+  idNumber: string;
+  incidentTime: string;
+  accusedDescription: string;
+  witnesses: Witness[];
+  evidenceFiles: { name: string; size: number }[];
+  evidenceNotes: string;
+  statement: string;
+  aiSummary: string;
 }
 
 export const OFFENCE_TYPES = [
