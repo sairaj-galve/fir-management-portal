@@ -39,7 +39,7 @@ export interface WizardForm extends FirExtra {
 const EMPTY: WizardForm = {
   firType: "", jurisdiction: "", complainant: "", phone: "", gender: "", age: "", address: "", idType: "", idNumber: "",
   offenceType: "", sections: "", incidentDate: "", incidentTime: "", location: "", description: "",
-  accused: "", accusedDescription: "", witnesses: [], evidenceFiles: [], evidenceNotes: "", statement: "", aiSummary: "",
+  accused: "", accusedDescription: "", witnesses: [], evidenceFiles: [], evidenceNotes: "", statement: "", aiSummary: "", complaintRef: "",
 };
 
 type Errors = Partial<Record<keyof WizardForm, string>>;
@@ -94,10 +94,23 @@ const SIM_TRANSCRIPT: Record<string, string> = {
 };
 const DEFAULT_TRANSCRIPT = "I want to report an incident that happened near my residence. I noticed the problem and immediately informed my family. I request the police to take necessary action in this matter.";
 
-export function FirWizard({ draftId }: { draftId?: string }) {
-  const { drafts, saveDraft, registerFir } = useFirStore();
+export function FirWizard({ draftId, complaintRef }: { draftId?: string; complaintRef?: string }) {
+  const { drafts, saveDraft, registerFir, complaints } = useFirStore();
   const existing = drafts.find((d) => d.id === draftId);
-  const [form, setForm] = useState<WizardForm>(() => (existing ? fromFir(existing) : EMPTY));
+  const complaint = complaints.find((c) => c.ref === complaintRef);
+  const [form, setForm] = useState<WizardForm>(() => {
+    if (existing) return fromFir(existing);
+    if (complaint) {
+      // Pre-fill from the officer-verified complaint record.
+      return {
+        ...EMPTY, complaintRef: complaint.ref, complainant: complaint.complainant, phone: complaint.phone, address: complaint.address,
+        offenceType: OFFENCE_TYPES.includes(complaint.incidentType) ? complaint.incidentType : "", incidentDate: complaint.incidentDate,
+        location: complaint.location, description: complaint.summary,
+        statement: complaint.translated || complaint.original, aiSummary: complaint.summary,
+      };
+    }
+    return EMPTY;
+  });
   const [step, setStep] = useState(0);
   const [errors, setErrors] = useState<Errors>({});
   const [verified, setVerified] = useState(false);
@@ -146,6 +159,7 @@ export function FirWizard({ draftId }: { draftId?: string }) {
         <div className="min-w-0">
           <h1 className="text-2xl font-bold text-primary">{existing ? `Continue ${existing.firNumber}` : "Register New FIR"}</h1>
           <p className="mt-1 text-sm text-muted-foreground">Fields marked * are mandatory. Demo only — data stays in this browser.</p>
+          {form.complaintRef && <p className="mt-1 text-xs font-medium text-primary">Linked complaint: {form.complaintRef}</p>}
         </div>
         <p className="text-sm font-semibold text-primary">Step {step + 1} of {STEPS.length} · {pct}% complete</p>
       </div>
@@ -509,7 +523,7 @@ function Confirmation({ fir }: { fir: Fir }) {
             <div><dt className="text-xs text-muted-foreground">Registered on</dt><dd className="font-medium">{fir.registeredOn}</dd></div>
           </dl>
           <div className="flex flex-col gap-3 sm:flex-row">
-            <Button asChild><Link to="/history">View FIR History</Link></Button>
+            <Button asChild><Link to="/fir-saved">View FIR Saved</Link></Button>
             <Button asChild variant="outline"><Link to="/dashboard">Back to Dashboard</Link></Button>
           </div>
         </CardContent>

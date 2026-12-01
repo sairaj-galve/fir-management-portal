@@ -36,6 +36,7 @@ export interface FirExtra {
   evidenceNotes: string;
   statement: string;
   aiSummary: string;
+  complaintRef: string;
 }
 
 export const OFFENCE_TYPES = [
@@ -88,3 +89,116 @@ export const MONTHLY = [
   { month: "Oct", registered: 121, completed: 104 },
   { month: "Nov", registered: 97, completed: 71 },
 ];
+
+// ---------- Complaints (all complaints received at the station) ----------
+export type ComplaintStatus = "Received" | "Under Assessment" | "FIR Initiated" | "FIR Registered" | "Non-Cognizable" | "Referred" | "Closed";
+
+export interface Complaint {
+  ref: string;
+  receivedOn: string;
+  mode: "Voice" | "Written";
+  language: string;
+  complainant: string;
+  phone: string;
+  address: string;
+  incidentType: string;
+  incidentDate: string;
+  location: string;
+  original: string;
+  translated: string;
+  summary: string;
+  station: string;
+  status: ComplaintStatus;
+  outcome: string;
+  outcomeNotes: string;
+  cognizable: "Yes" | "No" | "";
+  informantVerified: boolean;
+  informantSignature: string;
+  assessedBy: string;
+  firNumber: string;
+}
+
+export const LANGUAGES = ["English", "Marathi", "Hindi", "Urdu", "Gujarati", "Kannada", "Telugu", "Tamil"];
+
+export const OUTCOMES = [
+  { value: "FIR", label: "Proceed to FIR Registration", status: "FIR Initiated" as ComplaintStatus, cognizable: "Yes" as const },
+  { value: "NC", label: "Record as Non-Cognizable Complaint", status: "Non-Cognizable" as ComplaintStatus, cognizable: "No" as const },
+  { value: "REFER", label: "Refer to another station / authority", status: "Referred" as ComplaintStatus, cognizable: "" as const },
+  { value: "CLOSE", label: "Close – advice given / civil matter", status: "Closed" as ComplaintStatus, cognizable: "No" as const },
+];
+
+const st = DEMO_OFFICER.station;
+const c = (x: Partial<Complaint> & Pick<Complaint, "ref" | "complainant" | "incidentType" | "receivedOn" | "status" | "outcome">): Complaint => ({
+  mode: "Written", language: "English", phone: "9XXXXXXX00", address: "Pune (fictional)", incidentDate: x.receivedOn, location: "Pune",
+  original: "", translated: "", summary: "", station: st, outcomeNotes: "", cognizable: "", informantVerified: true,
+  informantSignature: x.complainant, assessedBy: o, firNumber: "", ...x,
+});
+
+export const SAMPLE_COMPLAINTS: Complaint[] = [
+  c({ ref: "CMP/2026/0310", complainant: "Rohan Kulkarni", incidentType: "Vehicle Theft", receivedOn: "2026-11-28", mode: "Voice", language: "Marathi", status: "FIR Registered", outcome: "Proceed to FIR Registration", cognizable: "Yes", firNumber: "FIR/0142/2026", original: "माझी काळी ॲक्टिवा पार्किंगमधून चोरीला गेली.", translated: "My black Activa was stolen from the parking area.", summary: "Two-wheeler stolen from FC Road parking between 8 and 10 PM." }),
+  c({ ref: "CMP/2026/0309", complainant: "Meera Iyer", incidentType: "Cyber Fraud", receivedOn: "2026-11-26", status: "FIR Registered", outcome: "Proceed to FIR Registration", cognizable: "Yes", firNumber: "FIR/0141/2026", original: "I received a fake KYC call and lost ₹48,500 through UPI.", summary: "Online fraud via fake KYC call; ₹48,500 lost." }),
+  c({ ref: "CMP/2026/0308", complainant: "Sunil Bhagat", incidentType: "Neighbour Dispute", receivedOn: "2026-11-25", mode: "Voice", language: "Hindi", status: "Non-Cognizable", outcome: "Record as Non-Cognizable Complaint", cognizable: "No", original: "पड़ोसी रोज़ गाली-गलौज करता है।", translated: "The neighbour verbally abuses me every day.", summary: "Verbal abuse by neighbour; no injury reported.", outcomeNotes: "NC registered; parties advised." }),
+  c({ ref: "CMP/2026/0307", complainant: "Sandeep Patil", incidentType: "House Breaking", receivedOn: "2026-11-23", status: "FIR Registered", outcome: "Proceed to FIR Registration", cognizable: "Yes", firNumber: "FIR/0140/2026", original: "Shop shutter broken overnight, cash and electronics missing.", summary: "Shop break-in; property worth ₹1.2 lakh missing." }),
+  c({ ref: "CMP/2026/0306", complainant: "Lata Gaikwad", incidentType: "Lost Document", receivedOn: "2026-11-22", status: "Non-Cognizable", outcome: "Record as Non-Cognizable Complaint", cognizable: "No", original: "I lost my driving licence while travelling by bus.", summary: "Lost driving licence; lost-property report issued." }),
+  c({ ref: "CMP/2026/0305", complainant: "Fatima Shaikh", incidentType: "Chain Snatching", receivedOn: "2026-11-20", mode: "Voice", language: "Urdu", status: "FIR Registered", outcome: "Proceed to FIR Registration", cognizable: "Yes", firNumber: "FIR/0139/2026", original: "(Urdu audio transcript — demo)", translated: "Two men on a bike snatched my gold chain at the bus stop.", summary: "Chain snatching by two persons on motorcycle." }),
+  c({ ref: "CMP/2026/0304", complainant: "Prakash More", incidentType: "Incident in other jurisdiction", receivedOn: "2026-11-19", status: "Referred", outcome: "Refer to another station / authority", original: "My phone was stolen at Lonavala station.", summary: "Theft at Lonavala; referred to Railway Police.", outcomeNotes: "Referred to GRP Lonavala (fictional)." }),
+  c({ ref: "CMP/2026/0303", complainant: "Anil Joshi", incidentType: "Assault", receivedOn: "2026-11-18", status: "FIR Registered", outcome: "Proceed to FIR Registration", cognizable: "Yes", firNumber: "FIR/0138/2026", original: "I was assaulted over a parking dispute at the bus depot.", summary: "Assault at Deccan bus depot." }),
+  c({ ref: "CMP/2026/0302", complainant: "Rekha Jadhav", incidentType: "Rent Dispute", receivedOn: "2026-11-17", status: "Closed", outcome: "Close – advice given / civil matter", cognizable: "No", original: "Landlord is not returning my deposit.", summary: "Civil deposit dispute; advised to approach civil court." }),
+  c({ ref: "CMP/2026/0301", complainant: "Imran Pathan", incidentType: "Theft", receivedOn: "2026-11-30", status: "Under Assessment", outcome: "", original: "My bicycle was taken from outside the tuition class.", summary: "Bicycle theft outside tuition class; awaiting assessment.", informantVerified: true }),
+];
+
+// ---------- Pune City FIR Database (other stations, fictional) ----------
+export interface CityFir {
+  firNumber: string;
+  complainant: string;
+  offenceType: string;
+  registeredOn: string;
+  district: string;
+  station: string;
+  status: Exclude<FirStatus, "Draft">;
+  sections: string;
+  location: string;
+  description: string;
+  officer: string;
+}
+
+export const HOME_DISTRICT = "Pune City – Zone 1";
+
+const STATIONS: [string, string][] = [
+  ["Kothrud Police Station", "Pune City – Zone 3"],
+  ["Hadapsar Police Station", "Pune City – Zone 5"],
+  ["Deccan Police Station", "Pune City – Zone 1"],
+  ["Yerawada Police Station", "Pune City – Zone 4"],
+  ["Swargate Police Station", "Pune City – Zone 2"],
+  ["Kondhwa Police Station", "Pune City – Zone 5"],
+  ["Viman Nagar Police Station", "Pune City – Zone 4"],
+  ["Warje Police Station", "Pune City – Zone 3"],
+];
+const NAMES = ["Ajay Shinde", "Pooja Deshpande", "Rahul Mane", "Sneha Kale", "Vijay Thorat", "Nikita Rao", "Ganesh Pawar", "Zoya Mirza", "Omkar Salunkhe", "Divya Menon", "Harish Chavan", "Shruti Apte"];
+const OFF: [string, string, string][] = [
+  ["Vehicle Theft", "BNS 303(2)", "Motorcycle stolen from residential parking."],
+  ["Cyber Fraud", "BNS 318(4), IT Act 66D", "Online shopping fraud; amount debited without delivery."],
+  ["Chain Snatching", "BNS 304", "Gold chain snatched by bike-borne persons."],
+  ["House Breaking", "BNS 331(4), 305", "Locked flat broken into during daytime."],
+  ["Assault", "BNS 115(2)", "Complainant assaulted during road-rage incident."],
+  ["Cheating", "BNS 318(4)", "Job offer fraud; registration fee taken."],
+  ["Theft", "BNS 303(2)", "Mobile phone stolen in crowded market."],
+];
+const STATUS: CityFir["status"][] = ["Pending", "Under Investigation", "Completed"];
+
+export const CITY_FIRS: CityFir[] = Array.from({ length: 24 }, (_, i) => {
+  const [station, district] = STATIONS[i % STATIONS.length]!;
+  const [offenceType, sections, description] = OFF[(i * 3) % OFF.length]!;
+  const day = String(28 - (i % 27)).padStart(2, "0");
+  const month = i < 14 ? "11" : "10";
+  return {
+    firNumber: `FIR/${String(600 + i * 7).padStart(4, "0")}/2026-${station.slice(0, 3).toUpperCase()}`,
+    complainant: NAMES[i % NAMES.length]!,
+    offenceType, sections, description,
+    registeredOn: `2026-${month}-${day}`,
+    district, station,
+    status: STATUS[(i * 2) % 3]!,
+    location: station.replace(" Police Station", ""),
+    officer: `PSI ${["S. Kamble", "R. Naik", "M. Gokhale", "A. Sayyed"][i % 4]}`,
+  };
+});

@@ -1,6 +1,6 @@
 import { createFileRoute, Link, Outlet, useNavigate, useRouterState } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
-import { LayoutDashboard, FilePlus2, FileClock, History, Bot, Settings, LogOut } from "lucide-react";
+import { LayoutDashboard, MessageSquarePlus, FileClock, History, Bot, Settings, LogOut, FileCheck2, Database } from "lucide-react";
 import {
   Sidebar, SidebarContent, SidebarFooter, SidebarGroup, SidebarGroupContent, SidebarGroupLabel,
   SidebarHeader, SidebarMenu, SidebarMenuButton, SidebarMenuItem, SidebarProvider, SidebarTrigger, useSidebar,
@@ -15,9 +15,11 @@ export const Route = createFileRoute("/_app")({
 
 const items = [
   { title: "Dashboard", url: "/dashboard", icon: LayoutDashboard },
-  { title: "Register New FIR", url: "/fir/new", icon: FilePlus2 },
+  { title: "New Complaint", url: "/complaint/new", icon: MessageSquarePlus },
+  { title: "History", url: "/history", icon: History },
   { title: "FIR Drafts", url: "/drafts", icon: FileClock },
-  { title: "FIR History", url: "/history", icon: History },
+  { title: "FIR Saved", url: "/fir-saved", icon: FileCheck2 },
+  { title: "FIR Database", url: "/fir-database", icon: Database },
   { title: "AI Assistance", url: "/assistant", icon: Bot },
   { title: "Settings", url: "/settings", icon: Settings },
 ] as const;
@@ -47,7 +49,7 @@ function AppSidebar() {
             <SidebarMenu>
               {items.map((item) => (
                 <SidebarMenuItem key={item.url}>
-                  <SidebarMenuButton asChild isActive={path === item.url} tooltip={item.title}
+                  <SidebarMenuButton asChild isActive={path === item.url || path.startsWith(`${item.url}/`)} tooltip={item.title}
                     className="data-[active=true]:bg-sidebar-primary data-[active=true]:text-sidebar-primary-foreground">
                     <Link to={item.url}>
                       <item.icon className="h-4 w-4" />

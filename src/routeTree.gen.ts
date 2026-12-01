@@ -14,8 +14,9 @@ import { Route as AppRouteImport } from './routes/_app'
 import { Route as AppAssistantRouteImport } from './routes/_app/assistant'
 import { Route as AppDashboardRouteImport } from './routes/_app/dashboard'
 import { Route as AppDraftsRouteImport } from './routes/_app/drafts'
-import { Route as AppHistoryRouteImport } from './routes/_app/history'
+import { Route as AppFirSavedRouteImport } from './routes/_app/fir-saved'
 import { Route as AppSettingsRouteImport } from './routes/_app/settings'
+import { Route as AppComplaintNewRouteImport } from './routes/_app/complaint/new'
 import { Route as AppFirNewRouteImport } from './routes/_app/fir.new'
 
 const IndexRoute = IndexRouteImport.update({
@@ -42,14 +43,19 @@ const AppDraftsRoute = AppDraftsRouteImport.update({
   path: '/drafts',
   getParentRoute: () => AppRoute,
 } as any)
-const AppHistoryRoute = AppHistoryRouteImport.update({
-  id: '/history',
-  path: '/history',
+const AppFirSavedRoute = AppFirSavedRouteImport.update({
+  id: '/fir-saved',
+  path: '/fir-saved',
   getParentRoute: () => AppRoute,
 } as any)
 const AppSettingsRoute = AppSettingsRouteImport.update({
   id: '/settings',
   path: '/settings',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppComplaintNewRoute = AppComplaintNewRouteImport.update({
+  id: '/complaint/new',
+  path: '/complaint/new',
   getParentRoute: () => AppRoute,
 } as any)
 const AppFirNewRoute = AppFirNewRouteImport.update({
@@ -63,8 +69,9 @@ export interface FileRoutesByFullPath {
   '/assistant': typeof AppAssistantRoute
   '/dashboard': typeof AppDashboardRoute
   '/drafts': typeof AppDraftsRoute
-  '/history': typeof AppHistoryRoute
+  '/fir-saved': typeof AppFirSavedRoute
   '/settings': typeof AppSettingsRoute
+  '/complaint/new': typeof AppComplaintNewRoute
   '/fir/new': typeof AppFirNewRoute
 }
 export interface FileRoutesByTo {
@@ -72,8 +79,9 @@ export interface FileRoutesByTo {
   '/assistant': typeof AppAssistantRoute
   '/dashboard': typeof AppDashboardRoute
   '/drafts': typeof AppDraftsRoute
-  '/history': typeof AppHistoryRoute
+  '/fir-saved': typeof AppFirSavedRoute
   '/settings': typeof AppSettingsRoute
+  '/complaint/new': typeof AppComplaintNewRoute
   '/fir/new': typeof AppFirNewRoute
 }
 export interface FileRoutesById {
@@ -83,8 +91,9 @@ export interface FileRoutesById {
   '/_app/assistant': typeof AppAssistantRoute
   '/_app/dashboard': typeof AppDashboardRoute
   '/_app/drafts': typeof AppDraftsRoute
-  '/_app/history': typeof AppHistoryRoute
+  '/_app/fir-saved': typeof AppFirSavedRoute
   '/_app/settings': typeof AppSettingsRoute
+  '/_app/complaint/new': typeof AppComplaintNewRoute
   '/_app/fir/new': typeof AppFirNewRoute
 }
 export interface FileRouteTypes {
@@ -94,8 +103,9 @@ export interface FileRouteTypes {
     | '/assistant'
     | '/dashboard'
     | '/drafts'
-    | '/history'
+    | '/fir-saved'
     | '/settings'
+    | '/complaint/new'
     | '/fir/new'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -103,8 +113,9 @@ export interface FileRouteTypes {
     | '/assistant'
     | '/dashboard'
     | '/drafts'
-    | '/history'
+    | '/fir-saved'
     | '/settings'
+    | '/complaint/new'
     | '/fir/new'
   id:
     | '__root__'
@@ -113,8 +124,9 @@ export interface FileRouteTypes {
     | '/_app/assistant'
     | '/_app/dashboard'
     | '/_app/drafts'
-    | '/_app/history'
+    | '/_app/fir-saved'
     | '/_app/settings'
+    | '/_app/complaint/new'
     | '/_app/fir/new'
   fileRoutesById: FileRoutesById
 }
@@ -160,11 +172,11 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppDraftsRouteImport
       parentRoute: typeof AppRoute
     }
-    '/_app/history': {
-      id: '/_app/history'
-      path: '/history'
-      fullPath: '/history'
-      preLoaderRoute: typeof AppHistoryRouteImport
+    '/_app/fir-saved': {
+      id: '/_app/fir-saved'
+      path: '/fir-saved'
+      fullPath: '/fir-saved'
+      preLoaderRoute: typeof AppFirSavedRouteImport
       parentRoute: typeof AppRoute
     }
     '/_app/settings': {
@@ -172,6 +184,13 @@ declare module '@tanstack/react-router' {
       path: '/settings'
       fullPath: '/settings'
       preLoaderRoute: typeof AppSettingsRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/complaint/new': {
+      id: '/_app/complaint/new'
+      path: '/complaint/new'
+      fullPath: '/complaint/new'
+      preLoaderRoute: typeof AppComplaintNewRouteImport
       parentRoute: typeof AppRoute
     }
     '/_app/fir/new': {
@@ -188,8 +207,9 @@ interface AppRouteChildren {
   AppAssistantRoute: typeof AppAssistantRoute
   AppDashboardRoute: typeof AppDashboardRoute
   AppDraftsRoute: typeof AppDraftsRoute
-  AppHistoryRoute: typeof AppHistoryRoute
+  AppFirSavedRoute: typeof AppFirSavedRoute
   AppSettingsRoute: typeof AppSettingsRoute
+  AppComplaintNewRoute: typeof AppComplaintNewRoute
   AppFirNewRoute: typeof AppFirNewRoute
 }
 
@@ -197,8 +217,9 @@ const AppRouteChildren: AppRouteChildren = {
   AppAssistantRoute: AppAssistantRoute,
   AppDashboardRoute: AppDashboardRoute,
   AppDraftsRoute: AppDraftsRoute,
-  AppHistoryRoute: AppHistoryRoute,
+  AppFirSavedRoute: AppFirSavedRoute,
   AppSettingsRoute: AppSettingsRoute,
+  AppComplaintNewRoute: AppComplaintNewRoute,
   AppFirNewRoute: AppFirNewRoute,
 }
 

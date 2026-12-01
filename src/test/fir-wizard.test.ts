@@ -4,7 +4,7 @@ import { validateStep, type WizardForm } from "@/components/fir/FirWizard";
 const base: WizardForm = {
   firType: "", jurisdiction: "", complainant: "", phone: "", gender: "", age: "", address: "", idType: "", idNumber: "",
   offenceType: "", sections: "", incidentDate: "", incidentTime: "", location: "", description: "",
-  accused: "", accusedDescription: "", witnesses: [], evidenceFiles: [], evidenceNotes: "", statement: "", aiSummary: "",
+  accused: "", accusedDescription: "", witnesses: [], evidenceFiles: [], evidenceNotes: "", statement: "", aiSummary: "", complaintRef: "",
 };
 
 describe("FIR wizard validation", () => {

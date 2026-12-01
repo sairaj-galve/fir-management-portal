@@ -1,5 +1,5 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
-import { SAMPLE_DRAFTS, SAMPLE_FIRS, type Fir } from "./fir-data";
+import { SAMPLE_COMPLAINTS, SAMPLE_DRAFTS, SAMPLE_FIRS, type Complaint, type Fir } from "./fir-data";
 
 // Demo-only state kept in the browser; this prototype has no backend.
 const KEY = "efir-demo-state-v1";
@@ -8,6 +8,9 @@ export const SESSION_KEY = "efir-demo-session";
 interface Store {
   firs: Fir[];
   drafts: Fir[];
+  complaints: Complaint[];
+  addComplaint: (c: Omit<Complaint, "ref" | "receivedOn">) => Complaint;
+  updateComplaint: (ref: string, patch: Partial<Complaint>) => void;
   registerFir: (f: Omit<Fir, "id" | "firNumber" | "status" | "registeredOn">, fromDraftId?: string) => Fir;
   saveDraft: (f: Omit<Fir, "id" | "firNumber" | "status" | "registeredOn">, id?: string) => Fir;
   deleteDraft: (id: string) => void;
@@ -21,15 +24,17 @@ const today = () => new Date().toISOString().slice(0, 10);
 export function FirStoreProvider({ children }: { children: ReactNode }) {
   const [firs, setFirs] = useState<Fir[]>(SAMPLE_FIRS);
   const [drafts, setDrafts] = useState<Fir[]>(SAMPLE_DRAFTS);
+  const [complaints, setComplaints] = useState<Complaint[]>(SAMPLE_COMPLAINTS);
   const [loaded, setLoaded] = useState(false);
 
   useEffect(() => {
     try {
       const raw = localStorage.getItem(KEY);
       if (raw) {
-        const parsed = JSON.parse(raw) as { firs: Fir[]; drafts: Fir[] };
+        const parsed = JSON.parse(raw) as { firs: Fir[]; drafts: Fir[]; complaints?: Complaint[] };
         setFirs(parsed.firs);
         setDrafts(parsed.drafts);
+        if (parsed.complaints) setComplaints(parsed.complaints);
       }
     } catch {
       /* ignore corrupt demo state */
@@ -38,16 +43,26 @@ export function FirStoreProvider({ children }: { children: ReactNode }) {
   }, []);
 
   useEffect(() => {
-    if (loaded) localStorage.setItem(KEY, JSON.stringify({ firs, drafts }));
-  }, [firs, drafts, loaded]);
+    if (loaded) localStorage.setItem(KEY, JSON.stringify({ firs, drafts, complaints }));
+  }, [firs, drafts, complaints, loaded]);
 
   const store: Store = {
     firs,
     drafts,
+    complaints,
+    addComplaint: (x) => {
+      const max = complaints.reduce((m, y) => Math.max(m, parseInt(y.ref.split("/")[2] ?? "0", 10)), 0);
+      const cmp: Complaint = { ...x, ref: `CMP/2026/${String(max + 1).padStart(4, "0")}`, receivedOn: today() };
+      setComplaints((p) => [cmp, ...p]);
+      return cmp;
+    },
+    updateComplaint: (ref, patch) => setComplaints((p) => p.map((y) => (y.ref === ref ? { ...y, ...patch } : y))),
     registerFir: (f, fromDraftId) => {
       const max = firs.reduce((m, x) => Math.max(m, parseInt(x.firNumber.split("/")[1] ?? "0", 10)), 0);
       const fir: Fir = { ...f, id: `f${Date.now()}`, firNumber: `FIR/${String(max + 1).padStart(4, "0")}/2026`, status: "Pending", registeredOn: today() };
       setFirs((p) => [fir, ...p]);
+      const ref = f.extra?.complaintRef;
+      if (ref) setComplaints((p) => p.map((y) => (y.ref === ref ? { ...y, status: "FIR Registered", firNumber: fir.firNumber } : y)));
       if (fromDraftId) setDrafts((p) => p.filter((d) => d.id !== fromDraftId));
       return fir;
     },
@@ -69,6 +84,7 @@ export function FirStoreProvider({ children }: { children: ReactNode }) {
     reset: () => {
       setFirs(SAMPLE_FIRS);
       setDrafts(SAMPLE_DRAFTS);
+      setComplaints(SAMPLE_COMPLAINTS);
     },
   };
   return <Ctx.Provider value={store}>{children}</Ctx.Provider>;
