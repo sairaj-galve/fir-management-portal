@@ -15,8 +15,11 @@ import { Route as AppAssistantRouteImport } from './routes/_app/assistant'
 import { Route as AppDashboardRouteImport } from './routes/_app/dashboard'
 import { Route as AppDraftsRouteImport } from './routes/_app/drafts'
 import { Route as AppFirSavedRouteImport } from './routes/_app/fir-saved'
+import { Route as AppHistoryRouteImport } from './routes/_app/history'
 import { Route as AppSettingsRouteImport } from './routes/_app/settings'
 import { Route as AppComplaintNewRouteImport } from './routes/_app/complaint/new'
+import { Route as AppFirDatabaseIndexRouteImport } from './routes/_app/fir-database.index'
+import { Route as AppFirDatabaseFirIdRouteImport } from './routes/_app/fir-database.$firId'
 import { Route as AppFirNewRouteImport } from './routes/_app/fir.new'
 
 const IndexRoute = IndexRouteImport.update({
@@ -48,6 +51,11 @@ const AppFirSavedRoute = AppFirSavedRouteImport.update({
   path: '/fir-saved',
   getParentRoute: () => AppRoute,
 } as any)
+const AppHistoryRoute = AppHistoryRouteImport.update({
+  id: '/history',
+  path: '/history',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppSettingsRoute = AppSettingsRouteImport.update({
   id: '/settings',
   path: '/settings',
@@ -56,6 +64,16 @@ const AppSettingsRoute = AppSettingsRouteImport.update({
 const AppComplaintNewRoute = AppComplaintNewRouteImport.update({
   id: '/complaint/new',
   path: '/complaint/new',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppFirDatabaseIndexRoute = AppFirDatabaseIndexRouteImport.update({
+  id: '/fir-database/',
+  path: '/fir-database/',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppFirDatabaseFirIdRoute = AppFirDatabaseFirIdRouteImport.update({
+  id: '/fir-database/$firId',
+  path: '/fir-database/$firId',
   getParentRoute: () => AppRoute,
 } as any)
 const AppFirNewRoute = AppFirNewRouteImport.update({
@@ -70,9 +88,12 @@ export interface FileRoutesByFullPath {
   '/dashboard': typeof AppDashboardRoute
   '/drafts': typeof AppDraftsRoute
   '/fir-saved': typeof AppFirSavedRoute
+  '/history': typeof AppHistoryRoute
   '/settings': typeof AppSettingsRoute
   '/complaint/new': typeof AppComplaintNewRoute
+  '/fir-database/$firId': typeof AppFirDatabaseFirIdRoute
   '/fir/new': typeof AppFirNewRoute
+  '/fir-database/': typeof AppFirDatabaseIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -80,9 +101,12 @@ export interface FileRoutesByTo {
   '/dashboard': typeof AppDashboardRoute
   '/drafts': typeof AppDraftsRoute
   '/fir-saved': typeof AppFirSavedRoute
+  '/history': typeof AppHistoryRoute
   '/settings': typeof AppSettingsRoute
   '/complaint/new': typeof AppComplaintNewRoute
+  '/fir-database/$firId': typeof AppFirDatabaseFirIdRoute
   '/fir/new': typeof AppFirNewRoute
+  '/fir-database': typeof AppFirDatabaseIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -92,9 +116,12 @@ export interface FileRoutesById {
   '/_app/dashboard': typeof AppDashboardRoute
   '/_app/drafts': typeof AppDraftsRoute
   '/_app/fir-saved': typeof AppFirSavedRoute
+  '/_app/history': typeof AppHistoryRoute
   '/_app/settings': typeof AppSettingsRoute
   '/_app/complaint/new': typeof AppComplaintNewRoute
+  '/_app/fir-database/$firId': typeof AppFirDatabaseFirIdRoute
   '/_app/fir/new': typeof AppFirNewRoute
+  '/_app/fir-database/': typeof AppFirDatabaseIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -104,9 +131,12 @@ export interface FileRouteTypes {
     | '/dashboard'
     | '/drafts'
     | '/fir-saved'
+    | '/history'
     | '/settings'
     | '/complaint/new'
+    | '/fir-database/$firId'
     | '/fir/new'
+    | '/fir-database/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -114,9 +144,12 @@ export interface FileRouteTypes {
     | '/dashboard'
     | '/drafts'
     | '/fir-saved'
+    | '/history'
     | '/settings'
     | '/complaint/new'
+    | '/fir-database/$firId'
     | '/fir/new'
+    | '/fir-database'
   id:
     | '__root__'
     | '/'
@@ -125,9 +158,12 @@ export interface FileRouteTypes {
     | '/_app/dashboard'
     | '/_app/drafts'
     | '/_app/fir-saved'
+    | '/_app/history'
     | '/_app/settings'
     | '/_app/complaint/new'
+    | '/_app/fir-database/$firId'
     | '/_app/fir/new'
+    | '/_app/fir-database/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -179,6 +215,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppFirSavedRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/history': {
+      id: '/_app/history'
+      path: '/history'
+      fullPath: '/history'
+      preLoaderRoute: typeof AppHistoryRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/settings': {
       id: '/_app/settings'
       path: '/settings'
@@ -191,6 +234,20 @@ declare module '@tanstack/react-router' {
       path: '/complaint/new'
       fullPath: '/complaint/new'
       preLoaderRoute: typeof AppComplaintNewRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/fir-database/': {
+      id: '/_app/fir-database/'
+      path: '/fir-database'
+      fullPath: '/fir-database/'
+      preLoaderRoute: typeof AppFirDatabaseIndexRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/fir-database/$firId': {
+      id: '/_app/fir-database/$firId'
+      path: '/fir-database/$firId'
+      fullPath: '/fir-database/$firId'
+      preLoaderRoute: typeof AppFirDatabaseFirIdRouteImport
       parentRoute: typeof AppRoute
     }
     '/_app/fir/new': {
@@ -208,9 +265,12 @@ interface AppRouteChildren {
   AppDashboardRoute: typeof AppDashboardRoute
   AppDraftsRoute: typeof AppDraftsRoute
   AppFirSavedRoute: typeof AppFirSavedRoute
+  AppHistoryRoute: typeof AppHistoryRoute
   AppSettingsRoute: typeof AppSettingsRoute
   AppComplaintNewRoute: typeof AppComplaintNewRoute
+  AppFirDatabaseFirIdRoute: typeof AppFirDatabaseFirIdRoute
   AppFirNewRoute: typeof AppFirNewRoute
+  AppFirDatabaseIndexRoute: typeof AppFirDatabaseIndexRoute
 }
 
 const AppRouteChildren: AppRouteChildren = {
@@ -218,9 +278,12 @@ const AppRouteChildren: AppRouteChildren = {
   AppDashboardRoute: AppDashboardRoute,
   AppDraftsRoute: AppDraftsRoute,
   AppFirSavedRoute: AppFirSavedRoute,
+  AppHistoryRoute: AppHistoryRoute,
   AppSettingsRoute: AppSettingsRoute,
   AppComplaintNewRoute: AppComplaintNewRoute,
+  AppFirDatabaseFirIdRoute: AppFirDatabaseFirIdRoute,
   AppFirNewRoute: AppFirNewRoute,
+  AppFirDatabaseIndexRoute: AppFirDatabaseIndexRoute,
 }
 
 const AppRouteWithChildren = AppRoute._addFileChildren(AppRouteChildren)
