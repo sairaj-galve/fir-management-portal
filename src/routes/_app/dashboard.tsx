@@ -30,7 +30,7 @@ function Dashboard() {
       <PageHeader
         title={`Welcome, ${DEMO_OFFICER.name}`}
         subtitle={`${DEMO_OFFICER.station} · ${DEMO_OFFICER.district}`}
-        action={<Button asChild><Link to="/fir/new"><FilePlus2 className="h-4 w-4" />Register New FIR</Link></Button>}
+        action={<Button asChild><Link to="/fir/new"><FilePlus2 className="h-4 w-4" />Direct FIR</Link></Button>}
       />
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         {stats.map((s) => (

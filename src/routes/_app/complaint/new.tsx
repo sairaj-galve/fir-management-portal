@@ -34,15 +34,17 @@ const EMPTY: Draft = {
 
 function NewComplaintPage() {
   const { ref } = Route.useSearch();
+  const { loaded } = useFirStore();
+  if (!loaded) return <p className="text-sm text-muted-foreground">Loading local complaint records…</p>;
   return <ComplaintFlow key={ref ?? "new"} resumeRef={ref} />;
 }
 
 function ComplaintFlow({ resumeRef }: { resumeRef: string | undefined }) {
-  const { complaints, addComplaint, updateComplaint } = useFirStore();
+  const { complaints, addComplaint, updateComplaint, assessComplaint } = useFirStore();
   const navigate = useNavigate();
   const resumed = complaints.find((c) => c.ref === resumeRef);
   const [stage, setStage] = useState(resumed ? 3 : 0);
-  const [form, setForm] = useState<Draft>(() => (resumed ? { ...resumed } : EMPTY));
+  const [form, setForm] = useState<Draft>(() => (resumed ? { ...resumed, outcome: OUTCOMES.find((o) => o.label === resumed.outcome)?.value ?? "" } : EMPTY));
   const [savedRef, setSavedRef] = useState<string | undefined>(resumed?.ref);
   const [officerLang, setOfficerLang] = useState("English");
   const [errors, setErrors] = useState<Record<string, string>>({});
@@ -87,9 +89,11 @@ function ComplaintFlow({ resumeRef }: { resumeRef: string | undefined }) {
     if (!officerConfirm) e["officerConfirm"] = "Confirm that this is your own assessment";
     setErrors(e);
     if (!o || Object.keys(e).length || !savedRef) { toast.error("Please complete the assessment."); return; }
-    updateComplaint(savedRef, { ...form, outcome: o.label, status: o.status, cognizable: o.cognizable, assessedBy: DEMO_OFFICER.name });
-    if (o.value === "FIR") navigate({ to: "/fir/new", search: { complaint: savedRef } });
-    else setDone({ ref: savedRef, outcome: o.label });
+    try {
+      const draft = assessComplaint(savedRef, o.value, form.outcomeNotes, officerConfirm);
+      if (draft) void navigate({ to: "/fir/new", search: { draft: draft.id } });
+      else setDone({ ref: savedRef, outcome: o.label });
+    } catch (error) { toast.error(error instanceof Error ? error.message : "Could not record the assessment."); }
   };
   const [officerConfirm, setOfficerConfirm] = useState(false);
 
@@ -192,13 +196,14 @@ function RecordStep({ form, set, errors, officerLang, setOfficerLang }: SP & { o
   const onFile = async (file: File | undefined) => {
     if (!file) return;
     setBusy("Extracting text…");
-    // Plain-text files are read for real; other formats get a simulated extraction.
-    const text = file.type.startsWith("text/") || file.name.endsWith(".txt")
-      ? await file.text()
-      : `(Text extracted from ${file.name} — simulated for demo) I wish to report that my mobile phone was stolen from my bag at the bus stand yesterday afternoon. Kindly take necessary action.`;
-    set("original", text.trim());
-    setBusy("");
-    toast.success(`Text extracted from ${file.name}`);
+    if (!file.type.startsWith("text/") && !/\.(txt|md)$/i.test(file.name)) {
+      setBusy("");
+      toast.info("Text extraction is unavailable for this format. Enter the complaint text manually; no sample facts have been inserted.");
+      return;
+    }
+    try { set("original", (await file.text()).trim()); set("translated", ""); set("summary", ""); toast.success(`Read ${file.name} locally`); }
+    catch { toast.error("Could not read the document. Enter its text manually."); }
+    finally { setBusy(""); }
   };
 
   const translate = () => {
@@ -211,7 +216,7 @@ function RecordStep({ form, set, errors, officerLang, setOfficerLang }: SP & { o
   return (
     <div className="space-y-6">
       <div className="flex gap-2 rounded-md border border-saffron/40 bg-accent p-3 text-xs text-accent-foreground">
-        <ShieldAlert className="h-4 w-4 shrink-0" />Speech-to-text, document extraction and translation are simulated in this prototype. No audio or files leave this browser.
+        <ShieldAlert className="h-4 w-4 shrink-0" />Speech-to-text uses fictional sample text; translation and summaries are simulated. Text documents are read locally; other formats require manual entry. No audio or files leave this browser.
       </div>
       <div className="grid gap-4 sm:grid-cols-2">
         <LangSelect id="lang" label="Complainant's language" value={form.language} onChange={(v) => set("language", v)} />

@@ -2,7 +2,7 @@ import { Link } from "@tanstack/react-router";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { toast } from "sonner";
 import {
-  ArrowLeft, ArrowRight, Check, CheckCircle2, FileUp, Mic, Pencil, Plus, Save, Send, Sparkles, Square, Trash2, X,
+  ArrowLeft, ArrowRight, Check, CheckCircle2, FileUp, Pencil, Plus, Printer, Save, Send, Trash2, X,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -11,6 +11,8 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { StatementCapture } from "./StatementCapture";
+import { printFir } from "./print-fir";
 import { useFirStore } from "@/lib/fir-store";
 import { DEMO_OFFICER, OFFENCE_TYPES, type Fir, type FirExtra } from "@/lib/fir-data";
 
@@ -87,30 +89,10 @@ function toRecord(f: WizardForm) {
   return { complainant, phone, address, offenceType, sections, incidentDate, location, description, accused, officer: DEMO_OFFICER.name, extra };
 }
 
-const SIM_TRANSCRIPT: Record<string, string> = {
-  "Cyber Fraud": "I received a call from a person claiming to be from my bank. He said my KYC was pending and asked for the OTP. After I shared it, money was debited from my account in two transactions.",
-  "Vehicle Theft": "I parked my two-wheeler outside the building in the evening. When I came back after about two hours, the vehicle was missing. I searched nearby but could not find it.",
-  "Chain Snatching": "I was standing at the bus stop when two men on a motorcycle came from behind. The pillion rider pulled my gold chain and they drove away quickly towards the main road.",
-};
-const DEFAULT_TRANSCRIPT = "I want to report an incident that happened near my residence. I noticed the problem and immediately informed my family. I request the police to take necessary action in this matter.";
-
-export function FirWizard({ draftId, complaintRef }: { draftId?: string; complaintRef?: string }) {
-  const { drafts, saveDraft, registerFir, complaints } = useFirStore();
+export function FirWizard({ draftId }: { draftId?: string }) {
+  const { drafts, saveDraft, registerFir } = useFirStore();
   const existing = drafts.find((d) => d.id === draftId);
-  const complaint = complaints.find((c) => c.ref === complaintRef);
-  const [form, setForm] = useState<WizardForm>(() => {
-    if (existing) return fromFir(existing);
-    if (complaint) {
-      // Pre-fill from the officer-verified complaint record.
-      return {
-        ...EMPTY, complaintRef: complaint.ref, complainant: complaint.complainant, phone: complaint.phone, address: complaint.address,
-        offenceType: OFFENCE_TYPES.includes(complaint.incidentType) ? complaint.incidentType : "", incidentDate: complaint.incidentDate,
-        location: complaint.location, description: complaint.summary,
-        statement: complaint.translated || complaint.original, aiSummary: complaint.summary,
-      };
-    }
-    return EMPTY;
-  });
+  const [form, setForm] = useState<WizardForm>(() => existing ? fromFir(existing) : { ...EMPTY });
   const [step, setStep] = useState(0);
   const [errors, setErrors] = useState<Errors>({});
   const [verified, setVerified] = useState(false);
@@ -121,6 +103,7 @@ export function FirWizard({ draftId, complaintRef }: { draftId?: string; complai
   useEffect(() => { top.current?.scrollIntoView({ block: "start" }); }, [step]);
 
   const set = <K extends keyof WizardForm>(k: K, v: WizardForm[K]) => {
+    setVerified(false);
     setForm((f) => ({ ...f, [k]: v }));
     setErrors((e) => { const n = { ...e }; delete n[k]; return n; });
   };
@@ -146,7 +129,8 @@ export function FirWizard({ draftId, complaintRef }: { draftId?: string; complai
       if (Object.keys(e).length) { setErrors(e); setStep(i); toast.error(`Step ${i + 1} has missing information.`); return; }
     }
     if (!verified) { toast.error("Please confirm the officer verification."); return; }
-    setSubmitted(registerFir(toRecord(form), currentDraftId));
+    try { setSubmitted(registerFir(toRecord(form), currentDraftId)); }
+    catch (error) { toast.error(error instanceof Error ? error.message : "Could not submit the FIR."); }
   };
 
   if (submitted) return <Confirmation fir={submitted} />;
@@ -173,11 +157,11 @@ export function FirWizard({ draftId, complaintRef }: { draftId?: string; complai
         </CardHeader>
         <CardContent className="pt-6">
           {step === 0 && <StepType form={form} set={set} errors={errors} />}
-          {step === 1 && <StepComplainant form={form} set={set} errors={errors} />}
+          {step === 1 && <div className="space-y-6"><StepComplainant form={form} set={set} errors={errors} /><StatementCapture value={form} onChange={(patch) => { setVerified(false); setForm((f) => ({ ...f, ...patch })); }} /><FollowUpQuestions form={form} /></div>}
           {step === 2 && <StepIncident form={form} set={set} errors={errors} />}
           {step === 3 && <StepAccused form={form} set={set} />}
           {step === 4 && <StepEvidence form={form} set={set} />}
-          {step === 5 && <StepStatement form={form} set={set} errors={errors} />}
+          {step === 5 && <div className="space-y-5"><StatementCapture value={form} onChange={(patch) => { setVerified(false); setForm((f) => ({ ...f, ...patch })); }} /><Field id="statement" label="Reviewed complainant statement" required error={errors.statement}><Textarea id="statement" rows={6} value={form.statement} onChange={(e) => set("statement", e.target.value)} /></Field></div>}
           {step === 6 && <StepReview form={form} onEdit={goTo} verified={verified} setVerified={setVerified} />}
         </CardContent>
       </Card>
@@ -395,80 +379,15 @@ function StepEvidence(p: StepProps) {
   );
 }
 
-function StepStatement(p: StepProps) {
-  const { form, set, errors } = p;
-  const [recording, setRecording] = useState(false);
-  const [seconds, setSeconds] = useState(0);
-  const [preview, setPreview] = useState("");
-  const [summarising, setSummarising] = useState(false);
-
-  useEffect(() => {
-    if (!recording) return;
-    const t = setInterval(() => setSeconds((s) => s + 1), 1000);
-    return () => clearInterval(t);
-  }, [recording]);
-
-  const stop = () => {
-    setRecording(false);
-    const text = SIM_TRANSCRIPT[form.offenceType] ?? DEFAULT_TRANSCRIPT;
-    setPreview(text);
-    toast.success("Simulated transcription ready");
-  };
-
-  const summarise = () => {
-    setSummarising(true);
-    setTimeout(() => {
-      const who = form.complainant || "The complainant";
-      const when = form.incidentDate ? ` on ${form.incidentDate}${form.incidentTime ? ` at about ${form.incidentTime}` : ""}` : "";
-      const acc = form.accused && form.accused.toLowerCase() !== "unknown" ? ` The accused is named as ${form.accused}.` : " The accused is currently unidentified.";
-      set("aiSummary", `${who} reports a case of ${form.offenceType || "an offence"}${when} at ${form.location || "the stated location"}. ${form.description.trim()}${acc} ${form.witnesses.length} witness(es) and ${form.evidenceFiles.length} evidence file(s) recorded.${form.sections ? ` Suggested sections: ${form.sections}.` : ""}`);
-      setSummarising(false);
-    }, 900);
-  };
-
-  const mm = String(Math.floor(seconds / 60)).padStart(2, "0"), ss = String(seconds % 60).padStart(2, "0");
-
-  return (
-    <div className="space-y-6">
-      <div className="rounded-md border border-saffron/40 bg-accent p-3 text-xs text-accent-foreground">
-        Voice recording, transcription and summary are simulated for this prototype. No audio is captured or sent anywhere.
-      </div>
-      <div className="grid gap-5 lg:grid-cols-2">
-        <div className="space-y-3 rounded-lg border p-4">
-          <h3 className="font-sans text-sm font-semibold">Voice recording</h3>
-          <div className="flex items-center gap-4">
-            {recording ? (
-              <Button variant="destructive" onClick={stop}><Square className="h-4 w-4" />Stop recording</Button>
-            ) : (
-              <Button onClick={() => { setSeconds(0); setPreview(""); setRecording(true); }}><Mic className="h-4 w-4" />Start recording</Button>
-            )}
-            <span className="font-mono text-lg tabular-nums" aria-live="polite">{mm}:{ss}</span>
-            {recording && <span className="flex items-center gap-1.5 text-xs text-destructive"><span className="h-2 w-2 animate-pulse rounded-full bg-destructive" />Recording</span>}
-          </div>
-          <div className="flex h-10 items-end gap-0.5" aria-hidden="true">
-            {Array.from({ length: 40 }).map((_, i) => (
-              <span key={i} className={`flex-1 rounded-sm ${recording ? "bg-primary animate-pulse" : "bg-muted"}`} style={{ height: `${recording ? 20 + ((i * 37 + seconds * 13) % 80) : 15}%` }} />
-            ))}
-          </div>
-          <div>
-            <p className="mb-1 text-xs font-medium text-muted-foreground">Speech-to-text preview</p>
-            <div className="min-h-20 rounded-md bg-muted p-3 text-sm">{preview || <span className="text-muted-foreground">Transcript will appear here after recording.</span>}</div>
-            {preview && <Button size="sm" variant="outline" className="mt-2" onClick={() => set("statement", form.statement ? `${form.statement}\n${preview}` : preview)}>Insert into statement</Button>}
-          </div>
-        </div>
-        <div className="space-y-3 rounded-lg border p-4">
-          <div className="flex items-center justify-between gap-2">
-            <h3 className="font-sans text-sm font-semibold">AI summary preview</h3>
-            <Button size="sm" variant="secondary" onClick={summarise} disabled={summarising}><Sparkles className="h-4 w-4" />{summarising ? "Generating…" : "Generate summary"}</Button>
-          </div>
-          <Textarea aria-label="AI summary" rows={8} value={form.aiSummary} onChange={(e) => set("aiSummary", e.target.value)} placeholder="Click Generate summary to create a draft summary from the details entered so far. You can edit it." />
-        </div>
-      </div>
-      <Field id="statement" label="Complainant's statement" required error={errors?.statement}>
-        <Textarea id="statement" rows={6} value={form.statement} onChange={(e) => set("statement", e.target.value)} aria-invalid={!!errors?.statement} />
-      </Field>
-    </div>
-  );
+function FollowUpQuestions({ form }: { form: WizardForm }) {
+  const questions = [
+    !form.offenceType && "Which offence type does the officer record?",
+    !form.incidentDate && "On what date did the incident occur?",
+    !form.location && "Where did the incident occur?",
+    !form.description && "What happened? Record the incident description.",
+  ].filter(Boolean);
+  if (!questions.length) return null;
+  return <section className="border-l-2 border-saffron pl-4"><h3 className="font-sans text-sm font-semibold text-primary">Missing incident information</h3><ul className="mt-2 list-disc space-y-1 pl-4 text-sm text-muted-foreground">{questions.map((q) => <li key={String(q)}>{q}</li>)}</ul></section>;
 }
 
 function StepReview({ form, onEdit, verified, setVerified }: { form: WizardForm; onEdit: (i: number) => void; verified: boolean; setVerified: (v: boolean) => void }) {
@@ -478,7 +397,7 @@ function StepReview({ form, onEdit, verified, setVerified }: { form: WizardForm;
     { title: "Incident Details", step: 2, rows: [["Offence", form.offenceType], ["Sections", form.sections], ["Date", form.incidentDate], ["Time", form.incidentTime], ["Place", form.location], ["Description", form.description]] },
     { title: "Accused and Witnesses", step: 3, rows: [["Accused", form.accused], ["Description", form.accusedDescription], ["Witnesses", form.witnesses.filter((w) => w.name).map((w) => `${w.name}${w.phone ? ` (${w.phone})` : ""}`).join(", ")]] },
     { title: "Evidence", step: 4, rows: [["Files", form.evidenceFiles.map((f) => f.name).join(", ")], ["Notes", form.evidenceNotes]] },
-    { title: "Statement and AI Summary", step: 5, rows: [["Statement", form.statement], ["AI summary", form.aiSummary]] },
+    { title: "Statement and AI Summary", step: 5, rows: [["Original statement", form.originalStatement ?? form.statement], ["Original language", form.statementLanguage ?? "English"], ["Translated statement", form.translatedStatement ?? ""], ["Reviewed statement", form.statement], ["AI summary (simulated)", form.aiSummary]] },
   ];
   return (
     <div className="space-y-4">
@@ -498,10 +417,11 @@ function StepReview({ form, onEdit, verified, setVerified }: { form: WizardForm;
           </dl>
         </section>
       ))}
+      <div className="flex flex-wrap items-center justify-between gap-3 border-t pt-4"><p className="text-xs text-muted-foreground">Review copy — fictional demo, not a legal FIR.</p><Button variant="outline" onClick={() => printFir({ ...toRecord(form), id: "review", firNumber: "FIR REVIEW COPY", status: "Draft", registeredOn: "" }, verified)}><Printer className="h-4 w-4" />Print FIR</Button></div>
       <label htmlFor="verify" className="flex cursor-pointer items-start gap-3 rounded-lg border-2 border-saffron/50 bg-accent p-4">
         <Checkbox id="verify" checked={verified} onCheckedChange={(v) => setVerified(v === true)} className="mt-0.5" />
         <span className="text-sm text-accent-foreground">
-          I, <strong>{DEMO_OFFICER.name}</strong> (Badge {DEMO_OFFICER.badge}), have read the above information to the complainant and verify that it is recorded as stated.
+          I, <strong>{DEMO_OFFICER.name}</strong> (Badge {DEMO_OFFICER.badge}), have read the above information to the complainant verify that it is recorded as stated, and authorize this demo FIR submission.
         </span>
       </label>
     </div>
@@ -523,6 +443,7 @@ function Confirmation({ fir }: { fir: Fir }) {
             <div><dt className="text-xs text-muted-foreground">Registered on</dt><dd className="font-medium">{fir.registeredOn}</dd></div>
           </dl>
           <div className="flex flex-col gap-3 sm:flex-row">
+            <Button variant="outline" onClick={() => printFir(fir, true)}><Printer className="h-4 w-4" />Print FIR</Button>
             <Button asChild><Link to="/fir-saved">View FIR Saved</Link></Button>
             <Button asChild variant="outline"><Link to="/dashboard">Back to Dashboard</Link></Button>
           </div>

@@ -32,5 +32,8 @@ use the editor.
 ## Project rules
 - Frontend-only prototype: no backend, real auth or real APIs; login is simulated via a localStorage flag checked in `src/routes/_app.tsx`. Why: user asked for a demo-only college project.
 - FIR state lives in `src/lib/fir-store.tsx` (React context persisted to localStorage) with fictional seed data in `src/lib/fir-data.ts`. Why: no database by design.
+- Both FIR entry paths use the same wizard; complaint assessment creates or reuses a linked draft through the store before navigation. Why: keep authorization and duplicate prevention consistent.
+- Wait for local-state hydration before mounting resumable forms. Why: initial sample state must not replace a saved form on reload.
+- Statement capture and safe labelled-fact extraction are shared modules; originals, translations and reviewed statements remain separate. Why: prevent repeated entry and unsupported inferred facts.
 - AI Assistance uses canned replies in `src/routes/_app/assistant.tsx`, no model calls. Why: frontend prototype only.
 - Design: navy primary, saffron accent tokens in `src/styles.css`; Merriweather headings, IBM Plex Sans body.

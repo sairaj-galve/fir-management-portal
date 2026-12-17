@@ -4,7 +4,7 @@ export const SIM_SPEECH: Record<string, string> = {
   Marathi: "काल संध्याकाळी सातच्या सुमारास मी भाजी मंडईबाहेर माझी स्कूटर लावली होती. अर्ध्या तासाने परत आलो तेव्हा ती नव्हती. दुकानदारांना विचारले पण कोणी काही पाहिले नाही.",
   Hindi: "कल शाम करीब सात बजे मैंने सब्ज़ी मंडी के बाहर अपनी स्कूटर खड़ी की थी। आधे घंटे बाद लौटा तो वह गायब थी। दुकानदारों से पूछा पर किसी ने कुछ नहीं देखा।",
 };
-export const SIM_TRANSLATION_EN = SIM_SPEECH["English"]!;
+export const SIM_TRANSLATION_EN = SIM_SPEECH["English"] ?? "";
 
 export function simulateTranscript(language: string): string {
   return SIM_SPEECH[language] ?? `(${language} transcript — simulated for demo) ${SIM_TRANSLATION_EN}`;

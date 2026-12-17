@@ -37,6 +37,9 @@ export interface FirExtra {
   statement: string;
   aiSummary: string;
   complaintRef: string;
+  originalStatement?: string;
+  translatedStatement?: string;
+  statementLanguage?: string;
 }
 
 export const OFFENCE_TYPES = [
