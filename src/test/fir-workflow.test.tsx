@@ -80,10 +80,11 @@ describe("Separate browser-local workflows", () => {
     const sample = SAMPLE_COMPLAINTS[0];
     if (!sample) throw new Error("Missing fictional sample");
     const input = complaintToFirInput(assessComplaintRecord({ ...complaint }, "FIR", "Officer reasoning", true));
-    const direct = { ...input, extra: { ...input.extra, complaintRef: "" } };
-    // The extra block is required for this fixture; guard to satisfy strict TS.
-    if (!input.extra) throw new Error("Missing fixture details");
-    act(() => { result.current.saveDraft({ ...direct, extra: { ...input.extra, complaintRef: "" } }); });
+    // Capture and guard the extra block before the callback so it stays narrowed.
+    const extra = input.extra;
+    if (!extra) throw new Error("Missing fixture details");
+    const direct = { ...input, extra: { ...extra, complaintRef: "" } };
+    act(() => { result.current.saveDraft(direct); });
     expect(result.current.complaints).toHaveLength(initial);
     expect(result.current.drafts[0]?.extra?.complaintRef).toBe("");
   });
